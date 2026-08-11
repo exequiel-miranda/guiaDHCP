@@ -1117,6 +1117,12 @@ function renderHTML() {
               </a>
             </li>
           `).join('')}
+          <li>
+            <a href="#actividad-practica" class="toc-link">
+              <span class="toc-num">🎯</span>
+              <span class="toc-text">Actividad Práctica</span>
+            </a>
+          </li>
         </ul>
       </div>
     </aside>
@@ -1177,6 +1183,75 @@ function renderHTML() {
 
       <section class="steps-list">
         ${stepsHTML}
+        <!-- ACTIVIDAD PRÁCTICA PARA ESTUDIANTES -->
+        <article class="step-card activity-card" id="actividad-practica" style="border: 2px solid var(--accent-cyan); background: linear-gradient(135deg, rgba(17, 24, 39, 0.95) 0%, rgba(6, 182, 212, 0.05) 100%);">
+          <div class="step-header">
+            <div class="step-number-badge" style="background: rgba(6, 182, 212, 0.2); color: var(--accent-cyan); border-color: var(--accent-cyan);">🎯</div>
+            <div class="step-title-area">
+              <h3 style="color: var(--accent-cyan);">Actividad Práctica: Despliegue de Servidor DHCP en Entorno Real</h3>
+              <span class="file-badge" style="background: rgba(16, 185, 129, 0.15); color: var(--accent-green);">📝 Evaluación / Taller de Aprendizaje</span>
+            </div>
+          </div>
+
+          <p class="step-description">
+            Con base en la información y procedimientos explicados en esta guía, realiza el siguiente taller práctico individual o en parejas. Deberás configurar un servidor DHCP en <strong>Ubuntu Server 20.04.4</strong> aplicando los parámetros del escenario indicado a continuación.
+          </p>
+
+          <!-- ESCENARIO DEL CASO -->
+          <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-bright); border-radius: var(--radius-md); padding: 20px; margin-bottom: 24px;">
+            <h4 style="color: var(--accent-green); margin-bottom: 12px; font-size: 15px; display: flex; align-items: center; gap: 8px;">
+              <span>📋</span> Escenario de Red Asignado
+            </h4>
+            <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 16px;">
+              La empresa <em>TechCorp Solutions</em> necesita implementar un servidor DHCP dinámico en su departamento de desarrollo utilizando Ubuntu Server. Se te han asignado los siguientes requerimientos técnicos:
+            </p>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Parámetro de Red</th>
+                    <th>Valor Solicitado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Interfaz del servidor</td><td><code>enp0s8</code> (o la segunda interfaz de red del equipo)</td></tr>
+                  <tr><td>IP Estática del Servidor</td><td><code>10.20.0.10/24</code></td></tr>
+                  <tr><td>Segmento de Red (Subred)</td><td><code>10.20.0.0/24</code></td></tr>
+                  <tr><td>Rango DHCP para Clientes</td><td><code>10.20.0.100</code> hasta <code>10.20.0.200</code></td></tr>
+                  <tr><td>Puerta de Enlace (Gateway)</td><td><code>10.20.0.1</code></td></tr>
+                  <tr><td>Servidores DNS</td><td><code>1.1.1.1</code>, <code>8.8.8.8</code></td></tr>
+                  <tr><td>Lease Time por Defecto</td><td><code>1800</code> segundos (30 minutos)</td></tr>
+                  <tr><td>Lease Time Máximo</td><td><code>28800</code> segundos (8 horas)</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- ENTREGABLES / PASOS DE LA ACTIVIDAD -->
+          <h4 style="color: var(--text-main); margin-bottom: 12px; font-size: 15px;">🛠️ Tareas a Realizar por el Estudiante:</h4>
+
+          <ol style="padding-left: 20px; color: var(--text-muted); line-height: 1.8; margin-bottom: 24px; font-size: 14px;">
+            <li><strong>Configuración de Red Estática:</strong> Modifica el archivo Netplan (<code>/etc/netplan/00-installer-config.yaml</code>) para asignar la IP fija <code>10.20.0.10/24</code> en la interfaz <code>enp0s8</code> y aplica los cambios con <code>sudo netplan apply</code>.</li>
+            <li><strong>Asignación de Interfaz DHCP:</strong> Configura el archivo <code>/etc/default/isc-dhcp-server</code> estableciendo <code>INTERFACESv4="enp0s8"</code>.</li>
+            <li><strong>Bloque Subnet en dhcpd.conf:</strong> Edita <code>/etc/dhcp/dhcpd.conf</code> y agrega la declaración de subred para <code>10.20.0.0</code> con la máscara <code>255.255.255.0</code> y los parámetros indicados en la tabla del escenario.</li>
+            <li><strong>Validación de Sintaxis e Inicio:</strong> Ejecuta <code>sudo dhcpd -t -cf /etc/dhcp/dhcpd.conf</code> para comprobar que no existan errores de sintaxis y luego reinicia el servicio con <code>sudo systemctl restart isc-dhcp-server</code>.</li>
+            <li><strong>Verificación y Evidencias:</strong> Conecta un cliente (Windows o Ubuntu Desktop) a la misma red virtual, solicita una IP por DHCP y captura pantalla del resultado de <code>cat /var/lib/dhcp/dhcpd.leases</code> o del comando <code>ip a</code> en el cliente.</li>
+          </ol>
+
+          <!-- PREGUNTAS DE COMPROBACIÓN -->
+          <div style="background: var(--bg-code); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 20px;">
+            <h4 style="color: var(--warning-text); margin-bottom: 12px; font-size: 15px; display: flex; align-items: center; gap: 8px;">
+              <span>❓</span> Cuestionario de Evaluación Teórica
+            </h4>
+            <ol style="padding-left: 20px; color: var(--text-muted); line-height: 1.8; font-size: 13.5px;">
+              <li>¿Por qué es obligatorio definir una IP estática en el servidor antes de iniciar el servicio DHCP?</li>
+              <li>¿Cuál es la diferencia entre el parámetro <code>default-lease-time</code> y <code>max-lease-time</code>?</li>
+              <li>Explica brevemente los 4 pasos del proceso DORA de DHCP (<em>Discover, Offer, Request, Acknowledge</em>).</li>
+              <li>Si el cortafuegos UFW está activo, ¿qué puerto y protocolo se debe permitir para que los clientes puedan solicitar concesiones IP?</li>
+            </ol>
+          </div>
+        </article>
       </section>
 
     </main>
