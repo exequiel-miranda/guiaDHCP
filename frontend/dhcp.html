@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guía de Configuración: isc-dhcp-server en Ubuntu Server 20.04.4</title>
+  <meta name="description"
+    content="Guía paso a paso para instalar, configurar y verificar un servidor DHCP en Ubuntu Server 20.04.4 LTS con isc-dhcp-server y Netplan.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --bg-card: #111827;
+      --bg-card-hover: #162032;
+      --bg-code: #060911;
+      --accent-green: #10b981;
+      --accent-green-glow: rgba(16, 185, 129, 0.2);
+      --accent-cyan: #06b6d4;
+      --accent-blue: #3b82f6;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --text-dim: #6b7280;
+      --border-color: #1f2937;
+      --border-bright: #374151;
+      --warning-bg: rgba(245, 158, 11, 0.1);
+      --warning-border: #f59e0b;
+      --warning-text: #fbbf24;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+      --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.3);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      line-height: 1.6;
+      font-size: 15px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg-dark);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-bright);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--accent-cyan);
+    }
+
+    header {
+      background: linear-gradient(180deg, rgba(17, 24, 39, 0.95) 0%, rgba(9, 13, 22, 0.98) 100%);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: 16px 24px;
+    }
+
+    .header-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+      color: #090d16;
+      box-shadow: 0 0 15px var(--accent-green-glow);
+    }
+
+    .brand-text h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .brand-text p {
+      font-size: 12px;
+      color: var(--accent-cyan);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .os-badge {
+      background: rgba(233, 84, 32, 0.15);
+      color: #ff7043;
+      border: 1px solid rgba(233, 84, 32, 0.3);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .pkg-badge {
+      background: rgba(6, 182, 212, 0.15);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .app-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 32px;
+      width: 100%;
+      flex: 1;
+    }
+
+    aside.sidebar {
+      position: sticky;
+      top: 90px;
+      height: fit-content;
+      max-height: calc(100vh - 110px);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .progress-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 18px;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 8px;
+      background: var(--bg-code);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10b981, #06b6d4);
+      transition: width 0.3s ease;
+    }
+
+    .nav-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+
+    .nav-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      margin-bottom: 12px;
+    }
+
+    .toc-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .toc-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13px;
+      transition: all 0.15s ease;
+    }
+
+    .toc-link:hover {
+      background: var(--bg-card-hover);
+      color: var(--text-main);
+    }
+
+    .toc-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--accent-cyan);
+      font-weight: 600;
+    }
+
+    main.content {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .hero-banner {
+      background: linear-gradient(135deg, rgba(17, 24, 39, 0.8) 0%, rgba(6, 182, 212, 0.08) 100%);
+      border: 1px solid var(--border-bright);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-banner::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: linear-gradient(180deg, var(--accent-green), var(--accent-cyan));
+    }
+
+    .hero-banner h2 {
+      font-size: 26px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-banner p {
+      color: var(--text-muted);
+      font-size: 15px;
+      max-width: 720px;
+    }
+
+    .generator-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-bright);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      margin-top: 16px;
+    }
+
+    .generator-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--accent-green);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+    }
+
+    .form-group input {
+      width: 100%;
+      background: var(--bg-code);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      color: var(--text-main);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .form-group input:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    .step-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      box-shadow: var(--shadow-lg);
+      transition: border-color 0.2s ease;
+      scroll-margin-top: 100px;
+    }
+
+    .step-card:hover {
+      border-color: var(--border-bright);
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .step-number-badge {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(6, 182, 212, 0.2));
+      color: var(--accent-green);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      flex-shrink: 0;
+    }
+
+    .step-title-area {
+      flex: 1;
+    }
+
+    .step-title-area h3 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .file-badge {
+      font-size: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--accent-cyan);
+      background: rgba(6, 182, 212, 0.1);
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-top: 4px;
+      display: inline-block;
+    }
+
+    .step-check-label {
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+    }
+
+    .step-checkbox {
+      display: none;
+    }
+
+    .custom-checkbox {
+      width: 24px;
+      height: 24px;
+      border: 2px solid var(--border-bright);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+
+    .step-checkbox:checked+.custom-checkbox {
+      background: var(--accent-green);
+      border-color: var(--accent-green);
+    }
+
+    .step-checkbox:checked+.custom-checkbox::after {
+      content: '✓';
+      color: #090d16;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .step-description {
+      color: var(--text-muted);
+      margin-bottom: 20px;
+      font-size: 14.5px;
+    }
+
+    .cmd-group {
+      margin-bottom: 14px;
+    }
+
+    .cmd-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+    }
+
+    .code-box {
+      background: var(--bg-code);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13.5px;
+      color: #a7f3d0;
+    }
+
+    .copy-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-bright);
+      color: var(--text-muted);
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .copy-btn:hover {
+      background: var(--accent-cyan);
+      color: #090d16;
+      border-color: var(--accent-cyan);
+      font-weight: 600;
+    }
+
+    .code-block-wrapper {
+      background: var(--bg-code);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      margin: 16px 0;
+    }
+
+    .code-block-header {
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid var(--border-color);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .lang-tag {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: var(--border-bright);
+      color: var(--text-main);
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+
+    pre {
+      padding: 16px;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+
+    .table-responsive {
+      overflow-x: auto;
+      margin: 16px 0;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13.5px;
+    }
+
+    .data-table th {
+      background: rgba(255, 255, 255, 0.03);
+      padding: 10px 14px;
+      color: var(--text-dim);
+      font-size: 11px;
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .data-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-color);
+      color: var(--text-muted);
+    }
+
+    .snippet-card {
+      background: var(--bg-code);
+      border: 1px dashed var(--border-bright);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin: 16px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .snippet-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+    }
+
+    .snippet-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 3px;
+      width: 110px;
+      text-align: right;
+    }
+
+    .snippet-tag.find {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+    }
+
+    .snippet-tag.replace {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+    }
+
+    .shortcut-box {
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      color: #93c5fd;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      margin: 12px 0;
+    }
+
+    .alert-box {
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      margin: 16px 0;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .alert-box.warning {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid #f59e0b;
+      color: #fbbf24;
+    }
+
+    .badge.active-badge {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--accent-green);
+      border: 1px solid var(--accent-green);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--accent-green);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--accent-green);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% {
+        opacity: 0.4;
+      }
+
+      50% {
+        opacity: 1;
+      }
+
+      100% {
+        opacity: 0.4;
+      }
+    }
+
+    .log-flow-container {
+      margin-top: 16px;
+      background: var(--bg-code);
+      padding: 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+    }
+
+    .log-flow-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 12px;
+    }
+
+    .log-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+    }
+
+    .log-step-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-color);
+      padding: 10px;
+      border-radius: var(--radius-sm);
+    }
+
+    .log-step-header {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      margin-bottom: 4px;
+    }
+
+    .log-step-desc {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .step-notes {
+      margin-top: 16px;
+      font-size: 13px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-color);
+      padding-top: 12px;
+    }
+
+    footer {
+      border-top: 1px solid var(--border-color);
+      padding: 24px;
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 13px;
+      margin-top: auto;
+    }
+
+    @media (max-width: 900px) {
+      .app-container {
+        grid-template-columns: 1fr;
+      }
+
+      aside.sidebar {
+        position: relative;
+        top: 0;
+        max-height: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="header-container">
+      <div class="brand">
+        <div class="brand-icon">DHCP</div>
+        <div class="brand-text">
+          <h1>Guía de Servidor DHCP</h1>
+          <p>isc-dhcp-server</p>
+        </div>
+      </div>
+      <div class="header-badges">
+        <span class="os-badge">Ubuntu 20.04.4 LTS</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-container">
+    <aside class="sidebar">
+      <div class="progress-card">
+        <div class="progress-header">
+          <span>Progreso de Guía</span>
+          <span id="progress-text">0 / 6</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="nav-card">
+        <div class="nav-title">Índice de Pasos</div>
+        <ul class="toc-list">
+          <li><a href="#paso-1" class="toc-link"><span class="toc-num">01</span><span>Instalar Servidor</span></a></li>
+          <li><a href="#paso-2" class="toc-link"><span class="toc-num">02</span><span>Identificar Interfaz</span></a>
+          </li>
+          <li><a href="#paso-3" class="toc-link"><span class="toc-num">03</span><span>Configurar Interfaz</span></a>
+          </li>
+          <li><a href="#paso-4" class="toc-link"><span class="toc-num">04</span><span>Configurar Red DHCP</span></a>
+          </li>
+          <li><a href="#paso-5" class="toc-link"><span class="toc-num">05</span><span>IP Estática Netplan</span></a>
+          </li>
+          <li><a href="#paso-6" class="toc-link"><span class="toc-num">06</span><span>Iniciar Servicio</span></a>
+          </li>
+
+        </ul>
+      </div>
+    </aside>
+
+    <main class="content">
+      <section class="hero-banner">
+        <h2>Configuración de Servidor DHCP en Ubuntu Server 20.04.4</h2>
+        <p>Procedimiento paso a paso con isc-dhcp-server y Netplan. Esta guía te permitirá configurar Ubuntu Server para
+          entregar IPs dinámicas automáticamente a los equipos de tu red.</p>
+
+        <div class="generator-box">
+          <div class="generator-title">
+            ⚙️ Generador Dinámico de Configuración dhcpd.conf
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Subred</label>
+              <input type="text" id="gen-subnet" value="192.168.1.0" oninput="updateLiveConfig()">
+            </div>
+            <div class="form-group">
+              <label>Máscara de Red</label>
+              <input type="text" id="gen-netmask" value="255.255.255.0" oninput="updateLiveConfig()">
+            </div>
+            <div class="form-group">
+              <label>Rango Inicio</label>
+              <input type="text" id="gen-rstart" value="192.168.1.100" oninput="updateLiveConfig()">
+            </div>
+            <div class="form-group">
+              <label>Rango Fin</label>
+              <input type="text" id="gen-rend" value="192.168.1.200" oninput="updateLiveConfig()">
+            </div>
+            <div class="form-group">
+              <label>Gateway</label>
+              <input type="text" id="gen-router" value="192.168.1.1" oninput="updateLiveConfig()">
+            </div>
+          </div>
+          <div class="code-block-wrapper">
+            <div class="code-block-header">
+              <span class="lang-tag">CONFIG GENERADA</span>
+              <button class="copy-btn"
+                onclick="copyText(document.getElementById('live-dhcpd-output').innerText, this)">Copiar</button>
+            </div>
+            <pre><code id="live-dhcpd-output">subnet 192.168.1.0 netmask 255.255.255.0 {
+    range 192.168.1.100 192.168.1.200;
+    option routers 192.168.1.1;
+    option subnet-mask 255.255.255.0;
+    option domain-name-servers 8.8.8.8, 1.1.1.1;
+    default-lease-time 600;
+    max-lease-time 7200;
+}</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- PASO 1 -->
+      <article class="step-card" id="paso-1">
+        <div class="step-header">
+          <div class="step-number-badge">01</div>
+          <div class="step-title-area">
+            <h3>Paso 1: Instalar el servidor DHCP</h3>
+          </div>
+          <label class="step-check-label"><input type="checkbox" class="step-checkbox" onchange="toggleStepCompleted(1)"
+              id="check-step-1"><span class="custom-checkbox"></span></label>
+        </div>
+        <p class="step-description">Actualiza el índice de paquetes de Ubuntu e instala el paquete del servidor DHCP
+          <code>isc-dhcp-server</code>.
+        </p>
+        <div class="cmd-group">
+          <div class="cmd-label">Comandos de instalación</div>
+        </div>
+        <div class="cmd-group">
+          <div class="code-box"><code>sudo apt install isc-dhcp-server -y</code><button class="copy-btn"
+              onclick="copyText('sudo apt install isc-dhcp-server -y', this)">Copiar</button></div>
+        </div>
+      </article>
+
+      <!-- PASO 2 -->
+      <article class="step-card" id="paso-2">
+        <div class="step-header">
+          <div class="step-number-badge">02</div>
+          <div class="step-title-area">
+            <h3>Paso 2: Identificar tu interfaz de red</h3>
+          </div>
+          <label class="step-check-label"><input type="checkbox" class="step-checkbox" onchange="toggleStepCompleted(2)"
+              id="check-step-2"><span class="custom-checkbox"></span></label>
+        </div>
+        <p class="step-description">Identifica la tarjeta de red activa en tu equipo. Nombres comunes son
+          <code>enp0s3</code>, <code>ens33</code> o <code>eth0</code>.
+        </p>
+        <div class="cmd-group">
+          <div class="code-box"><code>ip a</code><button class="copy-btn"
+              onclick="copyText('ip a', this)">Copiar</button></div>
+        </div>
+
+        <div class="step-notes">💡 Asumiremos en los siguientes pasos que la interfaz es <strong>enp0s3</strong>.</div>
+      </article>
+
+      <!-- PASO 3 -->
+      <article class="step-card" id="paso-3">
+        <div class="step-header">
+          <div class="step-number-badge">03</div>
+          <div class="step-title-area">
+            <h3>Paso 3: Indicar qué interfaz utilizará DHCP</h3>
+            <span class="file-badge">📄 /etc/default/isc-dhcp-server</span>
+          </div>
+          <label class="step-check-label"><input type="checkbox" class="step-checkbox" onchange="toggleStepCompleted(3)"
+              id="check-step-3"><span class="custom-checkbox"></span></label>
+        </div>
+        <p class="step-description">Especifica en el archivo de configuración por defecto la interfaz sobre la cual
+          escuchará el servicio IPv4.</p>
+        <div class="cmd-group">
+          <div class="code-box"><code>sudo nano /etc/default/isc-dhcp-server</code><button class="copy-btn"
+              onclick="copyText('sudo nano /etc/default/isc-dhcp-server', this)">Copiar</button></div>
+        </div>
+        <div class="snippet-card">
+          <div class="snippet-row"><span class="snippet-tag find">Buscar:</span><code>INTERFACESv4=""</code></div>
+          <div class="snippet-row"><span class="snippet-tag replace">Colocar:</span><code>INTERFACESv4="enp0s3"</code>
+          </div>
+        </div>
+        <div class="shortcut-box">⌨️ <strong>Guardar en nano:</strong> <code>Ctrl + O</code> → <code>Enter</code> →
+          <code>Ctrl + X</code>
+        </div>
+      </article>
+
+      <!-- PASO 4 -->
+      <article class="step-card" id="paso-4">
+        <div class="step-header">
+          <div class="step-number-badge">04</div>
+          <div class="step-title-area">
+            <h3>Paso 4: Configurar la red DHCP</h3>
+            <span class="file-badge">📄 /etc/dhcp/dhcpd.conf</span>
+          </div>
+          <label class="step-check-label"><input type="checkbox" class="step-checkbox" onchange="toggleStepCompleted(4)"
+              id="check-step-4"><span class="custom-checkbox"></span></label>
+        </div>
+        <p class="step-description">Agrega la configuración del bloque de subred al final del archivo
+          <code>dhcpd.conf</code>.
+        </p>
+        <div class="cmd-group">
+          <div class="code-box"><code>sudo nano /etc/dhcp/dhcpd.conf</code><button class="copy-btn"
+              onclick="copyText('sudo nano /etc/dhcp/dhcpd.conf', this)">Copiar</button></div>
+        </div>
+        <div class="code-block-wrapper">
+          <div class="code-block-header">
+            <span class="lang-tag">DHCPD.CONF</span>
+            <button class="copy-btn" onclick="copyText(this.nextElementSibling.innerText, this)">Copiar Bloque</button>
+          </div>
+          <pre><code>subnet 192.168.1.0 netmask 255.255.255.0 {
+    range 192.168.1.100 192.168.1.200;
+    option routers 192.168.1.1;
+    option subnet-mask 255.255.255.0;
+    option domain-name-servers 8.8.8.8, 1.1.1.1;
+    default-lease-time 600;
+    max-lease-time 7200;
+}</code></pre>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Configuración</th>
+                <th>Valor</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Red</td>
+                <td><code>192.168.1.0/24</code></td>
+              </tr>
+              <tr>
+                <td>Rango DHCP</td>
+                <td><code>192.168.1.100 - 192.168.1.200</code></td>
+              </tr>
+              <tr>
+                <td>Gateway</td>
+                <td><code>192.168.1.1</code></td>
+              </tr>
+              <tr>
+                <td>DNS</td>
+                <td><code>8.8.8.8, 1.1.1.1</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="alert-box warning">⚠️ <strong>Importante:</strong> Estos valores deben coincidir con la red que
+          realmente estás utilizando.</div>
+      </article>
+
+      <!-- PASO 5 -->
+      <article class="step-card" id="paso-5">
+        <div class="step-header">
+          <div class="step-number-badge">05</div>
+          <div class="step-title-area">
+            <h3>Paso 5: Configurar IP estática en el servidor</h3>
+            <span class="file-badge">📄 /etc/netplan/00-installer-config.yaml</span>
+          </div>
+          <label class="step-check-label"><input type="checkbox" class="step-checkbox" onchange="toggleStepCompleted(5)"
+              id="check-step-5"><span class="custom-checkbox"></span></label>
+        </div>
+        <p class="step-description">El servidor DHCP debe poseer una IP fija. En Ubuntu 20.04 normalmente se configura
+          mediante Netplan.</p>
+
+        <div class="cmd-group">
+          <div class="cmd-label">Edita el archivo yaml (ejemplo 00-installer-config.yaml):</div>
+          <div class="code-box"><code>sudo nano /etc/netplan/00-installer-config.yaml</code><button class="copy-btn"
+              onclick="copyText('sudo nano /etc/netplan/00-installer-config.yaml', this)">Copiar</button></div>
+        </div>
+        <div class="code-block-wrapper">
+          <div class="code-block-header">
+            <span class="lang-tag">YAML NETPLAN</span>
+            <button class="copy-btn" onclick="copyText(this.nextElementSibling.innerText, this)">Copiar YAML</button>
+          </div>
+          <pre><code>network:
+  version: 2
+  ethernets:
+    enp0s3:
+      dhcp4: no
+      addresses:
+        - 192.168.1.1/24</code></pre>
+        </div>
+        <div class="cmd-group">
+          <div class="cmd-label">Aplica los cambios y comprueba la IP:</div>
+          <div class="code-box"><code>sudo netplan apply</code><button class="copy-btn"
+              onclick="copyText('sudo netplan apply', this)">Copiar</button></div>
+        </div>
+        <div class="cmd-group">
+          <div class="code-box"><code>ip a</code><button class="copy-btn"
+              onclick="copyText('ip a', this)">Copiar</button></div>
+        </div>
+      </article>
+
+
+
+      <!-- PASO 7 -->
+      <article class="step-card" id="paso-7">
+        <div class="step-header">
+          <div class="step-number-badge">06</div>
+          <div class="step-title-area">
+            <h3>Paso 6: Iniciar DHCP</h3>
+          </div>
+          <label class="step-check-label"><input type="checkbox" class="step-checkbox" onchange="toggleStepCompleted(7)"
+              id="check-step-7"><span class="custom-checkbox"></span></label>
+        </div>
+        <p class="step-description">Reinicia e inspecciona el estado del daemon del servidor DHCP.</p>
+        <div class="cmd-group">
+          <div class="code-box"><code>sudo systemctl restart isc-dhcp-server</code><button class="copy-btn"
+              onclick="copyText('sudo systemctl restart isc-dhcp-server', this)">Copiar</button></div>
+        </div>
+        <div class="cmd-group">
+          <div class="cmd-label">Verificar estado:</div>
+          <div class="code-box"><code>sudo systemctl status isc-dhcp-server</code><button class="copy-btn"
+              onclick="copyText('sudo systemctl status isc-dhcp-server', this)">Copiar</button></div>
+        </div>
+        <div class="status-preview">
+          <span class="status-label">Deberías ver:</span>
+          <span class="badge active-badge"><span class="pulse-dot"></span> Active: active (running)</span>
+        </div>
+      </article>
+
+    </main>
+  </div>
+
+  <footer>
+    Guía de Configuración DHCP - Ubuntu Server 20.04.4 LTS
+  </footer>
+
+  <script>
+    function copyText(text, btn) {
+      navigator.clipboard.writeText(text).then(() => {
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<span>✓ Copiado</span>';
+        btn.style.borderColor = '#10b981';
+        btn.style.color = '#10b981';
+        setTimeout(() => {
+          btn.innerHTML = originalText;
+          btn.style.borderColor = '';
+          btn.style.color = '';
+        }, 2000);
+      });
+    }
+
+    function toggleStepCompleted(id) {
+      const checkbox = document.getElementById('check-step-' + id);
+      localStorage.setItem('dhcp_step_' + id, checkbox.checked ? 'true' : 'false');
+      updateProgress();
+    }
+
+    function updateProgress() {
+      let count = 0;
+      for (let i = 1; i <= 10; i++) {
+        const checkbox = document.getElementById('check-step-' + i);
+        if (checkbox) {
+          const isDone = localStorage.getItem('dhcp_step_' + i) === 'true';
+          checkbox.checked = isDone;
+          if (isDone) count++;
+        }
+      }
+      document.getElementById('progress-text').innerText = count + ' / 10';
+      document.getElementById('progress-fill').style.width = (count * 10) + '%';
+    }
+
+    function updateLiveConfig() {
+      const subnet = document.getElementById('gen-subnet').value || '192.168.1.0';
+      const netmask = document.getElementById('gen-netmask').value || '255.255.255.0';
+      const rstart = document.getElementById('gen-rstart').value || '192.168.1.100';
+      const rend = document.getElementById('gen-rend').value || '192.168.1.200';
+      const router = document.getElementById('gen-router').value || '192.168.1.1';
+
+      const config = `subnet ${subnet} netmask ${netmask} {
+    range ${rstart} ${rend};
+    option routers ${router};
+    option subnet-mask ${netmask};
+    option domain-name-servers 8.8.8.8, 1.1.1.1;
+    default-lease-time 600;
+    max-lease-time 7200;
+}`;
+      document.getElementById('live-dhcpd-output').innerText = config;
+    }
+
+    document.addEventListener('DOMContentLoaded', updateProgress);
+  </script>
+</body>
+
+</html>

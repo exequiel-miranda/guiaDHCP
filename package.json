@@ -1,0 +1,21 @@
+{
+  "name": "ubuntu-dhcp-server-guia",
+  "version": "1.0.0",
+  "description": "Guía interactiva y servidor HTTP para configuración de isc-dhcp-server en Ubuntu Server 20.04.4",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node index.js"
+  },
+  "keywords": [
+    "ubuntu",
+    "dhcp",
+    "isc-dhcp-server",
+    "netplan",
+    "sysadmin",
+    "networking"
+  ],
+  "author": "Exequiel Miranda",
+  "license": "ISC"
+}
